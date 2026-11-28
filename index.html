@@ -68,9 +68,9 @@
     />
 
     <!-- Icons -->
-    <link rel="icon" href="./images/icon.png" sizes="any" />
-    <link rel="icon" href="./images/icon.png" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./images/icon.png" />
+    <link rel="icon" href="./images/favicon.png" sizes="any" />
+    <link rel="icon" href="./images/favicon.png" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./images/favicon.png" />
 
     <!-- Structured data: tells Google who you are -->
     <script type="application/ld+json">
@@ -195,7 +195,6 @@
       </nav>
     </header>
 
-    
     <nav class="nav-mobile" aria-label="Primary">
       <a href="#top" aria-label="Home"><i class="fa-solid fa-home"></i></a>
       <a href="#experience" aria-label="Experience"
@@ -275,6 +274,68 @@
         >
       </div>
     </main>
+
+    <section
+      class="projects-showcase"
+      id="works"
+      aria-labelledby="works-title"
+    >
+      <div class="projects-showcase__inner container">
+        <div class="projects-showcase__heading">
+          <div>
+            <p class="section-eyebrow">Selected work</p>
+            <h2 id="works-title">Works</h2>
+          </div>
+          <a
+            href="https://vsworks.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Explore all works
+            <i
+              class="fa-solid fa-arrow-up-right-from-square"
+              aria-hidden="true"
+            ></i>
+          </a>
+        </div>
+        <div class="projects-marquee" aria-label="Featured works">
+          <div class="projects-track" id="worksTrack" aria-live="off">
+            <p class="projects-loading">Loading works…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="projects-showcase"
+      id="projects"
+      aria-labelledby="projects-title"
+    >
+      <div class="projects-showcase__inner container">
+        <div class="projects-showcase__heading">
+          <div>
+            <p class="section-eyebrow">Selected work</p>
+            <h2 id="projects-title">Projects in motion</h2>
+          </div>
+          <a
+            href="https://vsprojects.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Explore all projects
+            <i
+              class="fa-solid fa-arrow-up-right-from-square"
+              aria-hidden="true"
+            ></i>
+          </a>
+        </div>
+        <div class="projects-marquee" aria-label="Featured projects">
+          <div class="projects-track" id="projectsTrack" aria-live="off">
+            <p class="projects-loading">Loading projects…</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <section id="experience">
       <div class="spacer"></div>

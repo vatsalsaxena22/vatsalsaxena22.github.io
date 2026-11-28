@@ -97,6 +97,188 @@ const skillsReady = fetch("./data/skills.json")
   .then((d) => d.skills.map((s) => s.skillName))
   .catch(() => []);
 
+function enableCarouselDrag(track) {
+  const viewport = track.closest(".projects-marquee");
+  if (!viewport || viewport.dataset.dragEnabled) return;
+  viewport.dataset.dragEnabled = "true";
+
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let pointerStart = null;
+  let dragging = false;
+  let suppressClick = false;
+  let previousFrame = 0;
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointerStart = { id: event.pointerId, x: event.clientX, scrollLeft: viewport.scrollLeft };
+    dragging = false;
+    suppressClick = false;
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!pointerStart || pointerStart.id !== event.pointerId) return;
+    const deltaX = event.clientX - pointerStart.x;
+    if (!dragging && Math.abs(deltaX) < 5) return;
+    if (!dragging) {
+      dragging = true;
+      viewport.classList.add("is-dragging");
+      viewport.setPointerCapture(event.pointerId);
+    }
+    const cycleWidth = track.querySelector(".projects-group")?.offsetWidth || track.scrollWidth / 2;
+    const requestedScroll = pointerStart.scrollLeft - deltaX;
+    viewport.scrollLeft = !reducedMotion.matches && cycleWidth > 0
+      ? ((requestedScroll % cycleWidth) + cycleWidth) % cycleWidth
+      : requestedScroll;
+    event.preventDefault();
+  });
+
+  const finishDrag = (event) => {
+    if (!pointerStart || pointerStart.id !== event.pointerId) return;
+    if (dragging && viewport.hasPointerCapture(event.pointerId)) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+    suppressClick = dragging;
+    dragging = false;
+    pointerStart = null;
+    viewport.classList.remove("is-dragging");
+  };
+
+  viewport.addEventListener("pointerup", finishDrag);
+  viewport.addEventListener("pointercancel", finishDrag);
+  viewport.addEventListener("click", (event) => {
+    if (!suppressClick) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick = false;
+  }, true);
+  viewport.addEventListener("dragstart", (event) => event.preventDefault());
+
+  function autoScroll(now) {
+    if (!previousFrame) previousFrame = now;
+    const elapsed = Math.min(now - previousFrame, 40);
+    previousFrame = now;
+    const cycleWidth = track.querySelector(".projects-group")?.offsetWidth || track.scrollWidth / 2;
+    const paused = dragging || viewport.matches(":hover") || viewport.contains(document.activeElement);
+
+    if (!reducedMotion.matches && !paused && cycleWidth > 0) {
+      viewport.scrollLeft += elapsed * 0.09;
+      if (viewport.scrollLeft >= cycleWidth) viewport.scrollLeft -= cycleWidth;
+    }
+    requestAnimationFrame(autoScroll);
+  }
+
+  requestAnimationFrame(autoScroll);
+}
+
+/* Featured projects are read from the public VS-Projects source. */
+(() => {
+  const track = document.getElementById("projectsTrack");
+  if (!track) return;
+
+  const sourceUrl = "https://raw.githubusercontent.com/vatsalsaxena22/VS-Projects/refs/heads/main/src/data/projects.js";
+  const imageRoot = "https://raw.githubusercontent.com/vatsalsaxena22/VS-Projects/main/src/assets/Project%20Imgs/";
+  const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+
+  fetch(sourceUrl)
+    .then((response) => {
+      if (!response.ok) throw new Error(`Project list request failed (${response.status})`);
+      return response.text();
+    })
+    .then((source) => {
+      const entries = [...source.matchAll(/\{\s*id:\s*\d+,([\s\S]*?)\n\s*\},/g)]
+        .map(([, entry]) => {
+          const title = entry.match(/title:\s*"([^"]+)"/)?.[1];
+          const liveLink = entry.match(/liveLink:\s*(?:"([^"]+)"|\n?\s*"([^"]+)")/)?.slice(1).find(Boolean);
+          const image = entry.match(/img:\s*images\["([^"]+)"\]/)?.[1];
+          if (!title || !liveLink || !image || !/^https:\/\//.test(liveLink)) return null;
+          return { title, liveLink, image };
+        })
+        .filter(Boolean);
+
+      if (!entries.length) throw new Error("No projects found in the project source");
+
+      const cards = entries.map(({ title, liveLink, image }) => `
+        <a class="project-card" href="${escapeHTML(liveLink)}" target="_blank" rel="noopener noreferrer">
+          <img src="${imageRoot}${encodeURIComponent(image)}" alt="" loading="lazy" draggable="false" />
+          <span class="project-card__caption">
+            <span>${escapeHTML(title)}</span>
+            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          </span>
+        </a>`).join("");
+
+      const group = document.createElement("div");
+      group.className = "projects-group";
+      group.innerHTML = cards;
+      const duplicate = group.cloneNode(true);
+      duplicate.setAttribute("aria-hidden", "true");
+      duplicate.setAttribute("inert", "");
+      track.replaceChildren(group, duplicate);
+      enableCarouselDrag(track);
+      track.style.setProperty("--project-count", entries.length);
+      track.style.setProperty("--marquee-duration", `${Math.max(32, entries.length * 3.6)}s`);
+    })
+    .catch((error) => {
+      console.error("Unable to load featured projects:", error);
+      track.innerHTML = '<p class="projects-loading">Projects are unavailable right now. <a href="https://vsprojects.vercel.app/">Browse all projects</a>.</p>';
+    });
+})();
+
+/* Featured client works are read from the public VS-Works source. */
+(() => {
+  const track = document.getElementById("worksTrack");
+  if (!track) return;
+
+  const sourceUrl = "https://raw.githubusercontent.com/vatsalsaxena22/VS-Works/refs/heads/main/src/data/projects.ts";
+  const imageRoot = "https://raw.githubusercontent.com/vatsalsaxena22/VS-Works/refs/heads/main/public/projects/";
+  const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+
+  fetch(sourceUrl)
+    .then((response) => {
+      if (!response.ok) throw new Error(`Works list request failed (${response.status})`);
+      return response.text();
+    })
+    .then((source) => {
+      const entries = [...source.matchAll(/\{\s*slug:\s*"[^"]+",([\s\S]*?)\n\s*\},/g)]
+        .map(([, entry]) => {
+          const title = entry.match(/title:\s*"([^"]+)"/)?.[1];
+          const href = entry.match(/href:\s*"(https:\/\/[^\"]+)"/)?.[1];
+          const image = entry.match(/image:\s*"\/projects\/([^\"]+)"/)?.[1];
+          if (!title || !href || !image) return null;
+          return { title, href, image };
+        })
+        .filter(Boolean);
+
+      if (!entries.length) throw new Error("No works found in the Works source");
+
+      const cards = entries.map(({ title, href, image }) => `
+        <a class="project-card" href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer">
+          <img src="${imageRoot}${encodeURIComponent(image)}" alt="" loading="lazy" draggable="false" />
+          <span class="project-card__caption">
+            <span>${escapeHTML(title)}</span>
+            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          </span>
+        </a>`).join("");
+
+      const group = document.createElement("div");
+      group.className = "projects-group";
+      group.innerHTML = cards;
+      const duplicate = group.cloneNode(true);
+      duplicate.setAttribute("aria-hidden", "true");
+      duplicate.setAttribute("inert", "");
+      track.replaceChildren(group, duplicate);
+      enableCarouselDrag(track);
+      track.style.setProperty("--marquee-duration", `${Math.max(32, entries.length * 3.6)}s`);
+    })
+    .catch((error) => {
+      console.error("Unable to load featured works:", error);
+      track.innerHTML = '<p class="projects-loading">Works are unavailable right now. <a href="https://vsworks.vercel.app/">Browse all works</a>.</p>';
+    });
+})();
+
 /* Hero entrance starts when the loader hides */
 const loader = $("#loadingScreen");
 let started = false;
