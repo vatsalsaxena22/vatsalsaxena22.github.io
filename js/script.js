@@ -161,7 +161,7 @@ function enableCarouselDrag(track) {
     const paused = dragging || viewport.matches(":hover") || viewport.contains(document.activeElement);
 
     if (!reducedMotion.matches && !paused && cycleWidth > 0) {
-      viewport.scrollLeft += elapsed * 0.09;
+      viewport.scrollLeft += elapsed * 0.05;
       if (viewport.scrollLeft >= cycleWidth) viewport.scrollLeft -= cycleWidth;
     }
     requestAnimationFrame(autoScroll);
